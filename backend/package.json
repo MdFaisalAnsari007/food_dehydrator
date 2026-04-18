@@ -1,0 +1,32 @@
+{
+  "name": "terra-harvest-api",
+  "version": "1.0.0",
+  "description": "Production-ready backend API for Terra Harvest dehydrated fruits eCommerce",
+  "main": "server.js",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "seed": "node utils/seed.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "cloudinary": "^1.41.3",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.3",
+    "mongoose": "^8.10.1",
+    "multer": "^2.1.1",
+    "multer-storage-cloudinary": "^4.0.0"
+  },
+  "keywords": [
+    "ecommerce",
+    "dehydrated-fruits",
+    "express",
+    "mongodb"
+  ],
+  "author": "Terra Harvest",
+  "license": "ISC"
+}
