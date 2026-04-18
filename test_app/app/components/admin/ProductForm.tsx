@@ -135,6 +135,7 @@ export default function ProductForm({ initialData, productId }: ProductFormProps
         setToast({ message: "Product created successfully!", type: "success" });
       }
 
+      router.refresh();
       setTimeout(() => router.push("/admin/products"), 1200);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Failed to save product";

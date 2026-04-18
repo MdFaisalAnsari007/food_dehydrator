@@ -21,6 +21,11 @@ const orderItemSchema = new mongoose.Schema(
 
 const orderSchema = new mongoose.Schema(
   {
+    user: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: false, // Keep false to allow guest checkouts
+    },
     customerName: {
       type: String,
       required: [true, "Customer name is required"],

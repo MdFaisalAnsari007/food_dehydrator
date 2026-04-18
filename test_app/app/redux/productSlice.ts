@@ -13,6 +13,16 @@ export interface Product {
   category: string;
   isFeatured: boolean;
   createdAt: string;
+  rating: number;
+  numReviews: number;
+  reviews?: Array<{
+    _id: string;
+    user: string;
+    name: string;
+    rating: number;
+    comment: string;
+    createdAt: string;
+  }>;
 }
 
 interface ProductState {

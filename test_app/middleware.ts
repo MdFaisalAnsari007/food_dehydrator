@@ -4,19 +4,30 @@ import type { NextRequest } from 'next/server';
 export function middleware(request: NextRequest) {
   // Extract the HTTP-only jwt cookie
   const token = request.cookies.get('jwt')?.value;
+  const { pathname } = request.nextUrl;
 
-  // Protect /admin routes except /admin/login
-  if (request.nextUrl.pathname.startsWith('/admin') && request.nextUrl.pathname !== '/admin/login') {
+  // 1. Redirect authenticated users away from auth pages
+  const authRoutes = ['/login', '/signup', '/admin/login'];
+  if (authRoutes.includes(pathname) && token) {
+    if (pathname === '/admin/login') {
+      return NextResponse.redirect(new URL('/admin', request.url));
+    }
+    return NextResponse.redirect(new URL('/', request.url));
+  }
+
+  // 2. Protect /admin routes except /admin/login
+  if (pathname.startsWith('/admin') && pathname !== '/admin/login') {
     if (!token) {
-      if (request.nextUrl.pathname === '/admin/products/add' || request.nextUrl.pathname === '/admin/(dashboard)/products/add') {
+      if (pathname === '/admin/products/add' || pathname === '/admin/(dashboard)/products/add') {
         return NextResponse.redirect(new URL('/signup', request.url));
       }
       return NextResponse.redirect(new URL('/admin/login', request.url));
     }
   }
 
-  // Protect /checkout
-  if (request.nextUrl.pathname.startsWith('/checkout')) {
+  // 3. Protect user routes (/checkout, /profile, /my-orders)
+  const userRoutes = ['/checkout', '/profile', '/my-orders'];
+  if (userRoutes.some(route => pathname.startsWith(route))) {
     if (!token) {
       return NextResponse.redirect(new URL('/login', request.url));
     }
@@ -27,5 +38,5 @@ export function middleware(request: NextRequest) {
 
 // Ensure middleware only runs on matching paths to optimize performance
 export const config = {
-  matcher: ['/admin/:path*', '/checkout/:path*'],
+  matcher: ['/admin/:path*', '/checkout/:path*', '/profile', '/my-orders', '/login', '/signup'],
 };

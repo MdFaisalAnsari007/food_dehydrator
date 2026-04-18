@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import { useAppSelector, useAppDispatch } from "../redux/hooks";
 import { toggleCart, clearLocalCart } from "../redux/cartSlice";
 import { logoutUser } from "../redux/authSlice";
@@ -11,6 +11,8 @@ export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const router = useRouter();
 
   const dispatch = useAppDispatch();
   const totalQuantity = useAppSelector((state) => state.cart.totalQuantity);
@@ -18,6 +20,15 @@ export default function Navbar() {
   
   const pathname = usePathname();
   const isHomePage = pathname === "/";
+
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (searchQuery.trim()) {
+      router.push(`/products?keyword=${encodeURIComponent(searchQuery.trim())}`);
+      setSearchQuery("");
+      setMobileOpen(false);
+    }
+  };
 
   useEffect(() => {
     setMounted(true);
@@ -99,8 +110,27 @@ export default function Navbar() {
           ))}
         </ul>
 
-        {/* Desktop CTA */}
+        {/* Desktop Actions */}
         <div className="hidden lg:flex items-center gap-4">
+          <form onSubmit={handleSearch} className="relative">
+            <input
+              type="text"
+              placeholder="Search products..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className={`w-48 px-4 py-1.5 rounded-full text-sm outline-none transition-all duration-300 border focus:w-64 ${
+                scrolled || !isHomePage
+                  ? "bg-transparent border-warm-beige text-dark-brown focus:border-burnt-orange placeholder-muted-brown"
+                  : "bg-white/10 border-white/20 text-cream focus:border-white focus:bg-white/20 placeholder-cream/60"
+              }`}
+            />
+            <button type="submit" className="absolute right-2.5 top-1/2 -translate-y-1/2">
+              <svg className={`w-4 h-4 ${scrolled || !isHomePage ? "text-muted-brown" : "text-cream/80"}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+            </button>
+          </form>
+
           <button
             onClick={() => dispatch(toggleCart())}
             className={`relative p-2 rounded-full transition-all duration-300 ${
@@ -141,6 +171,12 @@ export default function Navbar() {
                       Admin Dashboard
                     </Link>
                   )}
+                  <Link href="/profile" className="block px-4 py-2 text-sm text-dark-brown hover:bg-parchment rounded-lg transition-colors">
+                    My Profile
+                  </Link>
+                  <Link href="/my-orders" className="block px-4 py-2 text-sm text-dark-brown hover:bg-parchment rounded-lg transition-colors">
+                    My Orders
+                  </Link>
                   <button
                     onClick={() => {
                       dispatch(clearLocalCart());
@@ -235,6 +271,13 @@ export default function Navbar() {
                   Admin Dashboard
                 </Link>
               )}
+              <Link
+                href="/my-orders"
+                onClick={() => setMobileOpen(false)}
+                className="block py-3 px-4 text-dark-brown font-medium rounded-xl hover:bg-warm-beige/60 transition-colors duration-200"
+              >
+                My Orders
+              </Link>
               <button
                 onClick={() => {
                   dispatch(clearLocalCart());
@@ -248,6 +291,21 @@ export default function Navbar() {
             </>
           )}
 
+          <form onSubmit={handleSearch} className="relative mb-2 mt-4">
+            <input
+              type="text"
+              placeholder="Search products..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full px-4 py-2 rounded-xl text-sm outline-none bg-warm-beige/30 border border-warm-beige/60 text-dark-brown focus:border-burnt-orange"
+            />
+            <button type="submit" className="absolute right-3 top-1/2 -translate-y-1/2">
+              <svg className="w-5 h-5 text-muted-brown" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+            </button>
+          </form>
+          
           <div className="pt-4 border-t border-gold/20">
             <Link
               href="/products"

@@ -45,7 +45,7 @@ export const addToCartBackend = createAsyncThunk("cart/addToCartBackend", async 
   try {
     // Map 'id' -> 'id' (since controller expects req.body.id = productId)
     const payload = {
-      id: item.id || item.productId,
+      productId: item.id || item.productId,
       name: item.name,
       price: item.price,
       quantity: item.quantity || 1,

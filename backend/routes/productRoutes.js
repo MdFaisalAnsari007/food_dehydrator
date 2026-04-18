@@ -5,6 +5,7 @@ import {
   createProduct,
   updateProduct,
   deleteProduct,
+  createProductReview,
 } from "../controllers/productController.js";
 import { validateFields } from "../middlewares/validateFields.js";
 import upload from "../middlewares/upload.js";
@@ -15,6 +16,9 @@ const router = Router();
 // ─── Public ───────────────────────────────────────────────────────────────
 router.get("/", getProducts);
 router.get("/:slug", getProductBySlug);
+
+// ─── Private ──────────────────────────────────────────────────────────────
+router.post("/:id/reviews", protect, createProductReview);
 
 // ─── Admin ────────────────────────────────────────────────────────────────
 // upload.single("image") — accepts a file field named "image"

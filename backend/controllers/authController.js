@@ -102,9 +102,55 @@ export const getMe = (req, res) => {
       name: req.user.name,
       email: req.user.email,
       role: req.user.role,
+      phone: req.user.phone || '',
+      addressLine1: req.user.addressLine1 || '',
+      addressLine2: req.user.addressLine2 || '',
+      city: req.user.city || '',
+      state: req.user.state || '',
+      pincode: req.user.pincode || '',
     });
   } else {
     res.status(404);
     throw new Error('User not found');
+  }
+};
+
+// @desc    Update user profile
+// @route   PUT /api/auth/profile
+// @access  Private
+export const updateProfile = async (req, res, next) => {
+  try {
+    const { name, phone, addressLine1, addressLine2, city, state, pincode } = req.body;
+
+    const user = await User.findById(req.user._id);
+    if (!user) {
+      res.status(404);
+      throw new Error('User not found');
+    }
+
+    if (name) user.name = name;
+    if (phone !== undefined) user.phone = phone;
+    if (addressLine1 !== undefined) user.addressLine1 = addressLine1;
+    if (addressLine2 !== undefined) user.addressLine2 = addressLine2;
+    if (city !== undefined) user.city = city;
+    if (state !== undefined) user.state = state;
+    if (pincode !== undefined) user.pincode = pincode;
+
+    await user.save();
+
+    res.status(200).json({
+      _id: user._id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+      phone: user.phone,
+      addressLine1: user.addressLine1,
+      addressLine2: user.addressLine2,
+      city: user.city,
+      state: user.state,
+      pincode: user.pincode,
+    });
+  } catch (error) {
+    next(error);
   }
 };

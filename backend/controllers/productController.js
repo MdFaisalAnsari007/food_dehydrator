@@ -8,17 +8,24 @@ import { generateSlug } from "../utils/helpers.js";
 // @access  Public
 // ─────────────────────────────────────────────────────────────────────────────
 export const getProducts = asyncHandler(async (req, res) => {
-  const { type, category, sort, page = 1, limit = 12, featured } = req.query;
+  const { type, category, sort, page = 1, limit = 12, featured, keyword } = req.query;
 
   const filter = {};
   if (type) filter.type = type;
   if (category) filter.category = category;
   if (featured === "true") filter.isFeatured = true;
+  
+  if (keyword) {
+    filter.name = {
+      $regex: keyword,
+      $options: "i",
+    };
+  }
 
-  let sortObj = { createdAt: -1 };
+  let sortObj = { createdAt: -1 }; // Default: newest first
   if (sort === "price_asc") sortObj = { price: 1 };
   if (sort === "price_desc") sortObj = { price: -1 };
-  if (sort === "newest") sortObj = { createdAt: -1 };
+  if (sort === "newest" || sort === "popular") sortObj = { createdAt: -1 };
 
   const pageNum = Math.max(1, parseInt(page));
   const limitNum = Math.min(200, Math.max(1, parseInt(limit)));
@@ -159,4 +166,44 @@ export const deleteProduct = asyncHandler(async (req, res) => {
 
   await product.deleteOne();
   res.status(200).json({ success: true, message: "Product deleted successfully" });
+});
+// ─────────────────────────────────────────────────────────────────────────────
+// @desc    Create new review
+// @route   POST /api/products/:id/reviews
+// @access  Private
+// ─────────────────────────────────────────────────────────────────────────────
+export const createProductReview = asyncHandler(async (req, res) => {
+  const { rating, comment } = req.body;
+
+  const product = await Product.findById(req.params.id);
+
+  if (!product) {
+    res.status(404);
+    throw new Error("Product not found");
+  }
+
+  const alreadyReviewed = product.reviews.find(
+    (r) => r.user.toString() === req.user._id.toString()
+  );
+
+  if (alreadyReviewed) {
+    res.status(400);
+    throw new Error("Product already reviewed");
+  }
+
+  const review = {
+    name: req.user.name,
+    rating: Number(rating),
+    comment,
+    user: req.user._id,
+  };
+
+  product.reviews.push(review);
+  product.numReviews = product.reviews.length;
+  product.rating =
+    product.reviews.reduce((acc, item) => item.rating + acc, 0) /
+    product.reviews.length;
+
+  await product.save();
+  res.status(201).json({ success: true, message: "Review added" });
 });

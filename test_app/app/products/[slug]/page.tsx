@@ -14,14 +14,29 @@ export async function generateMetadata({
   try {
     const { data } = await axios.get(`${API_URL}/products/${slug}`);
     const product = data.data;
-    if (!product) return { title: "Product Not Found — Terra Harvest" };
+    if (!product) return { title: "Product Not Found" };
+
+    const image = product.images?.[0];
+
     return {
-      title: `${product.name} — Terra Harvest`,
+      title: product.name,
       description: product.description,
       keywords: [product.name, product.category, "dehydrated fruit", "organic", "dried fruit"],
+      openGraph: {
+        title: `${product.name} | Terra Harvest`,
+        description: product.description,
+        type: "website",
+        images: image ? [{ url: image, width: 800, height: 800, alt: product.name }] : [],
+      },
+      twitter: {
+        card: "summary_large_image",
+        title: `${product.name} | Terra Harvest`,
+        description: product.description,
+        images: image ? [image] : [],
+      },
     };
-  } catch (error) {
-    return { title: "Product Not Found — Terra Harvest" };
+  } catch {
+    return { title: "Product Not Found" };
   }
 }
 

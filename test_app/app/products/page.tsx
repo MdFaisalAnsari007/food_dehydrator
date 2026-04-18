@@ -8,6 +8,9 @@ import { useAppDispatch, useAppSelector } from "../redux/hooks";
 import { fetchProducts } from "../redux/productSlice";
 import { categories, sortOptions } from "../data/products";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { Suspense } from "react";
+import { ProductGridSkeleton } from "../components/ui/Skeleton";
 
 const PRODUCTS_PER_PAGE = 8;
 
@@ -183,7 +186,7 @@ function FilterBar({
             <input
               type="range"
               min={5}
-              max={25}
+              max={100}
               step={1}
               value={priceMax}
               onChange={(e) => setPriceMax(Number(e.target.value))}
@@ -191,7 +194,7 @@ function FilterBar({
             />
             <div className="flex justify-between text-[0.6rem] text-muted-brown mt-1">
               <span>$5</span>
-              <span>$25</span>
+              <span>$100</span>
             </div>
           </div>
 
@@ -210,11 +213,14 @@ function FilterBar({
   );
 }
 
+
 /* ─── Shop Page ────────────────────────────────────────────────────────────── */
-export default function ShopPage() {
+function ShopPageContent() {
+  const searchParams = useSearchParams();
+  const keyword = searchParams.get("keyword");
   const [activeCategory, setActiveCategory] = useState("all");
-  const [activeSort, setActiveSort] = useState("popular");
-  const [priceMax, setPriceMax] = useState(25);
+  const [activeSort, setActiveSort] = useState("new");
+  const [priceMax, setPriceMax] = useState(100);
   const [visibleCount, setVisibleCount] = useState(PRODUCTS_PER_PAGE);
 
   const dispatch = useAppDispatch();
@@ -222,10 +228,12 @@ export default function ShopPage() {
 
   useEffect(() => {
     setVisibleCount(PRODUCTS_PER_PAGE);
-  }, [activeCategory, activeSort, priceMax]);
+  }, [activeCategory, activeSort, priceMax, keyword]);
 
   useEffect(() => {
     const query: any = { limit: visibleCount };
+
+    if (keyword) query.keyword = keyword;
 
     if (activeCategory === "slices") query.type = "dried";
     if (activeCategory === "powders") query.type = "powder";
@@ -236,7 +244,7 @@ export default function ShopPage() {
     // "popular" doesn't strictly exist on backend yet, so it falls back to createdAt
 
     dispatch(fetchProducts(query));
-  }, [dispatch, activeCategory, activeSort, visibleCount]);
+  }, [dispatch, activeCategory, activeSort, visibleCount, keyword]);
 
   // Client-side filter for price since backend doesn't explicitly accept priceMax range yet
   const visible = items.filter((p) => p.price <= priceMax);
@@ -248,8 +256,8 @@ export default function ShopPage() {
 
   function handleReset() {
     setActiveCategory("all");
-    setActiveSort("popular");
-    setPriceMax(25);
+    setActiveSort("new");
+    setPriceMax(100);
   }
 
   return (
@@ -321,9 +329,7 @@ export default function ShopPage() {
               id="product-grid"
             >
               {loading && visible.length === 0 ? (
-                <div className="col-span-full py-20 flex justify-center">
-                  <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-burnt-orange"></div>
-                </div>
+                <ProductGridSkeleton count={8} />
               ) : visible.length === 0 ? (
                 <EmptyState onReset={handleReset} />
               ) : (
@@ -431,5 +437,13 @@ export default function ShopPage() {
 
       <Footer />
     </>
+  );
+}
+
+export default function ShopPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-parchment flex justify-center items-center"><div className="animate-spin rounded-full h-12 w-12 border-4 border-warm-beige border-t-burnt-orange shadow-sm" /></div>}>
+      <ShopPageContent />
+    </Suspense>
   );
 }

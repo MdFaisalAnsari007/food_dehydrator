@@ -2,32 +2,33 @@ import jwt from 'jsonwebtoken';
 import User from '../models/userModel.js';
 
 export const protect = async (req, res, next) => {
-  let token;
-
-  // Check for the token in the cookies
-  token = req.cookies.jwt;
+  const token = req.cookies.jwt;
 
   if (token) {
     try {
-      // Decode and verify token
+      // 1. Verify Token
       const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
-      // Attach user to req, omitting the password field
+      // 2. Find User
       req.user = await User.findById(decoded.userId).select('-password');
-      
+
       if (!req.user) {
         res.status(401);
-        throw new Error('Not authorized, user not found');
+        return next(new Error('Not authorized: Your account was not found (it may have been reset). Please log in again.'));
       }
 
       next();
     } catch (error) {
+      console.error('Auth Middleware Error:', error.message);
       res.status(401);
-      next(new Error('Not authorized, token failed'));
+      if (error.name === 'TokenExpiredError') {
+        return next(new Error('Not authorized: Your session has expired. Please log in again.'));
+      }
+      return next(new Error('Not authorized: Session invalid or corrupt. Please log in again.'));
     }
   } else {
     res.status(401);
-    next(new Error('Not authorized, no token present'));
+    next(new Error('Not authorized: No session token found. Please log in.'));
   }
 };
 

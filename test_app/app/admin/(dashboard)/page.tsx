@@ -12,56 +12,59 @@ interface StatsCard {
   color: string;
 }
 
+interface AnalyticsData {
+  totalRevenue: number;
+  totalOrders: number;
+  totalUsers: number;
+  totalProducts: number;
+  recentOrders: any[];
+}
+
 export default function AdminDashboard() {
-  const [productCount, setProductCount] = useState<number | null>(null);
-  const [orderCount, setOrderCount] = useState<number | null>(null);
+  const [data, setData] = useState<AnalyticsData | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const fetchStats = async () => {
+    const fetchAnalytics = async () => {
       try {
-        const [pRes, oRes] = await Promise.allSettled([
-          api.get("/products?limit=1"),
-          api.get("/orders?limit=1"),
-        ]);
-        if (pRes.status === "fulfilled") setProductCount(pRes.value.data.total);
-        if (oRes.status === "fulfilled") setOrderCount(oRes.value.data.total);
-      } catch {
-        /* backend may be off */
+        const res = await api.get("/admin/analytics");
+        setData(res.data.data);
+      } catch (error) {
+        console.error("Failed to fetch analytics", error);
       } finally {
         setLoading(false);
       }
     };
-    fetchStats();
+    fetchAnalytics();
   }, []);
 
   const stats: StatsCard[] = [
     {
-      label: "Total Products",
-      value: loading ? "—" : (productCount ?? "—"),
-      icon: "📦",
-      sub: "In catalogue",
+      label: "Total Revenue",
+      value: loading ? "—" : (data ? `$${data.totalRevenue.toFixed(2)}` : "—"),
+      icon: "💰",
+      sub: "All time",
       color: "border-burnt-orange/20 bg-burnt-orange/5",
     },
     {
       label: "Total Orders",
-      value: loading ? "—" : (orderCount ?? "—"),
+      value: loading ? "—" : (data?.totalOrders ?? "—"),
       icon: "🛒",
       sub: "All time",
       color: "border-olive/20 bg-olive/5",
     },
     {
-      label: "Store Status",
-      value: "Live",
-      icon: "🌿",
-      sub: "Frontend running",
+      label: "Total Products",
+      value: loading ? "—" : (data?.totalProducts ?? "—"),
+      icon: "📦",
+      sub: "Active catalogue",
       color: "border-gold/20 bg-gold/5",
     },
     {
-      label: "API Status",
-      value: loading ? "Checking…" : (productCount !== null ? "Online" : "Offline"),
-      icon: "⚡",
-      sub: "localhost:5000",
+      label: "Registered Users",
+      value: loading ? "—" : (data?.totalUsers ?? "—"),
+      icon: "👥",
+      sub: "Customer accounts",
       color: "border-dark-brown/10 bg-dark-brown/5",
     },
   ];
@@ -122,28 +125,57 @@ export default function AdminDashboard() {
         </div>
       </div>
 
-      {/* Backend Hint */}
-      <div className="bg-cream border border-warm-beige/80 rounded-2xl p-6 flex flex-col sm:flex-row items-start sm:items-center gap-4">
-        <span className="text-3xl">⚙️</span>
-        <div className="flex-1">
-          <p className="font-semibold text-dark-brown mb-1">Backend Setup Required</p>
-          <p className="text-sm text-muted-brown">
-            Make sure your Express server is running on{" "}
-            <code className="px-1.5 py-0.5 bg-parchment border border-warm-beige rounded text-xs font-mono text-burnt-orange">
-              http://localhost:5000
-            </code>
-            . Run{" "}
-            <code className="px-1.5 py-0.5 bg-parchment border border-warm-beige rounded text-xs font-mono text-burnt-orange">
-              cd backend && npm run dev
-            </code>{" "}
-            then{" "}
-            <code className="px-1.5 py-0.5 bg-parchment border border-warm-beige rounded text-xs font-mono text-burnt-orange">
-              npm run seed
-            </code>{" "}
-            to populate the database.
-          </p>
+      {/* Recent Orders Table */}
+      {data && data.recentOrders && data.recentOrders.length > 0 && (
+        <div className="bg-cream border border-warm-beige/80 rounded-2xl p-6">
+          <div className="flex items-center justify-between mb-6">
+            <h2 className="font-serif text-xl font-bold text-dark-brown">Recent Orders</h2>
+            <Link href="/admin/orders" className="text-sm font-semibold text-burnt-orange hover:text-dark-brown transition-colors">
+              View All
+            </Link>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm whitespace-nowrap">
+              <thead className="bg-warm-beige/30 text-muted-brown uppercase tracking-widest text-[0.65rem]">
+                <tr>
+                  <th className="px-4 py-3 rounded-l-lg font-semibold">Order ID</th>
+                  <th className="px-4 py-3 font-semibold">Date</th>
+                  <th className="px-4 py-3 font-semibold">Customer</th>
+                  <th className="px-4 py-3 font-semibold">Total</th>
+                  <th className="px-4 py-3 rounded-r-lg font-semibold">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-warm-beige/60">
+                {data.recentOrders.map((order) => (
+                  <tr key={order._id} className="hover:bg-warm-beige/10 transition-colors">
+                    <td className="px-4 py-4 font-mono text-xs text-muted-brown">
+                      #{order._id.slice(-6).toUpperCase()}
+                    </td>
+                    <td className="px-4 py-4 text-dark-brown">
+                      {new Date(order.createdAt).toLocaleDateString()}
+                    </td>
+                    <td className="px-4 py-4 text-dark-brown font-medium">
+                      {order.customerName}
+                    </td>
+                    <td className="px-4 py-4 font-serif font-bold text-dark-brown">
+                      ${order.totalAmount.toFixed(2)}
+                    </td>
+                    <td className="px-4 py-4">
+                      <span className={`px-2.5 py-1 rounded-full text-[0.65rem] font-bold uppercase tracking-widest ${
+                        order.orderStatus === "pending" ? "bg-gold/20 text-gold" :
+                        order.orderStatus === "delivered" ? "bg-olive/20 text-olive-dark" :
+                        "bg-blue-100 text-blue-700"
+                      }`}>
+                        {order.orderStatus}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

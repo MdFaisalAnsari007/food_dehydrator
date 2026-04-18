@@ -11,6 +11,9 @@ import Footer from "../../components/Footer";
 import ProductCard from "../../components/ProductCard";
 import type { Product } from "../../redux/productSlice";
 import { fetchProductBySlug, fetchProducts } from "../../redux/productSlice";
+import api from "../../lib/api";
+import { ProductDetailSkeleton } from "../../components/ui/Skeleton";
+
 
 /* ─── Star Rating ────────────────────────────────────────────────────────── */
 function StarRating({ rating, size = "md" }: { rating: number; size?: "sm" | "md" | "lg" }) {
@@ -72,6 +75,13 @@ export default function ProductDetailClient({
   const [added, setAdded] = useState(false);
   const [wishlist, setWishlist] = useState(false);
   const [mounted, setMounted] = useState(false);
+  
+  // Review form states
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewComment, setReviewComment] = useState("");
+  const [submittingReview, setSubmittingReview] = useState(false);
+  const [reviewError, setReviewError] = useState<string | null>(null);
+
   const dispatch = useAppDispatch();
   const router = useRouter();
   const { user } = useAppSelector((state) => state.auth);
@@ -91,9 +101,17 @@ export default function ProductDetailClient({
 
   if (loading && !product) {
     return (
-      <div className="flex justify-center items-center min-h-screen bg-parchment/30">
-        <div className="animate-spin rounded-full h-16 w-16 border-t-2 border-b-2 border-burnt-orange"></div>
-      </div>
+      <>
+        <Navbar />
+        <main className="flex-1 min-h-screen">
+          <section className="pt-36 pb-14 bg-parchment/30">
+            <div className="max-w-7xl mx-auto px-6 lg:px-8">
+              <ProductDetailSkeleton />
+            </div>
+          </section>
+        </main>
+        <Footer />
+      </>
     );
   }
 
@@ -114,6 +132,7 @@ export default function ProductDetailClient({
       alert("Admins cannot place orders");
       return;
     }
+    if (!product) return;
     
     dispatch(
       addToCartBackend({
@@ -130,6 +149,30 @@ export default function ProductDetailClient({
     setAdded(true);
     dispatch(setCartOpen(true));
     setTimeout(() => setAdded(false), 2200);
+  }
+
+  async function handleReviewSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!user) {
+      return router.push('/login');
+    }
+    setSubmittingReview(true);
+    setReviewError(null);
+    if (!product) return;
+    try {
+      await api.post(`/products/${product._id}/reviews`, {
+        rating: reviewRating,
+        comment: reviewComment,
+      });
+      setReviewComment("");
+      setReviewRating(5);
+      // Refetch product to update reviews
+      dispatch(fetchProductBySlug(slug));
+    } catch (err: any) {
+      setReviewError(err.response?.data?.message || err.message || "Failed to submit review");
+    } finally {
+      setSubmittingReview(false);
+    }
   }
 
   return (
@@ -250,14 +293,14 @@ export default function ProductDetailClient({
                   </h1>
                 </div>
 
-                {/* Rating (Static representation for DB items) */}
+                {/* Rating */}
                 <div className="flex items-center gap-3">
-                  <StarRating rating={5} size="lg" />
+                  <StarRating rating={product.rating || 0} size="lg" />
                   <span className="text-sm text-muted-brown font-medium">
-                    5.0
+                    {(product.rating || 0).toFixed(1)}
                   </span>
                   <span className="text-xs text-muted-brown/60">
-                    (Verified)
+                    ({product.numReviews || 0} Reviews)
                   </span>
                 </div>
 
@@ -335,6 +378,97 @@ export default function ProductDetailClient({
                     </div>
                   ))}
                 </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ── Reviews Section ─────────────────────────────────────────── */}
+        <section className="py-16 bg-cream border-y border-warm-beige/40">
+          <div className="max-w-4xl mx-auto px-6 lg:px-8">
+            <div className="text-center mb-10">
+              <h2 className="font-serif text-3xl font-bold text-dark-brown">Customer Reviews</h2>
+              <div className="flex items-center justify-center gap-4 mt-4">
+                <div className="flex-1 h-px bg-warm-beige" />
+                <span className="text-gold/60 text-sm">✦</span>
+                <div className="flex-1 h-px bg-warm-beige" />
+              </div>
+            </div>
+
+            <div className="space-y-8">
+              {product.reviews?.length === 0 ? (
+                <div className="text-center py-8">
+                  <p className="text-muted-brown">No reviews yet. Be the first to review!</p>
+                </div>
+              ) : (
+                <div className="grid gap-6">
+                  {product.reviews?.map((review: any) => (
+                    <div key={review._id} className="bg-parchment/50 p-6 rounded-2xl border border-warm-beige/60">
+                      <div className="flex justify-between items-start mb-4">
+                        <div>
+                          <p className="font-semibold text-dark-brown text-sm">{review.name}</p>
+                          <p className="text-xs text-muted-brown mt-0.5">
+                            {new Date(review.createdAt).toLocaleDateString("en-US", { year: 'numeric', month: 'short', day: 'numeric' })}
+                          </p>
+                        </div>
+                        <StarRating rating={review.rating} />
+                      </div>
+                      <p className="text-dark-brown text-sm leading-relaxed">{review.comment}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
+              
+              <div className="mt-12 bg-white p-8 rounded-3xl border border-warm-beige shadow-sm">
+                <h3 className="font-serif text-xl font-bold text-dark-brown mb-6">Write a Review</h3>
+                {user ? (
+                  <form onSubmit={handleReviewSubmit} className="space-y-5">
+                    {reviewError && (
+                      <div className="p-3 bg-red-50 text-red-600 text-sm rounded-lg border border-red-100 mb-4 flex items-center gap-2">
+                         <span>⚠️</span> {reviewError}
+                      </div>
+                    )}
+                    <div>
+                      <label className="block text-xs uppercase tracking-widest text-muted-brown font-semibold mb-2">Rating</label>
+                      <select 
+                        value={reviewRating} 
+                        onChange={(e) => setReviewRating(Number(e.target.value))}
+                        className="w-full sm:w-auto px-4 py-2 bg-parchment/50 border border-warm-beige rounded-xl text-dark-brown text-sm outline-none focus:border-burnt-orange"
+                      >
+                        <option value="5">5 - Excellent</option>
+                        <option value="4">4 - Very Good</option>
+                        <option value="3">3 - Good</option>
+                        <option value="2">2 - Fair</option>
+                        <option value="1">1 - Poor</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-xs uppercase tracking-widest text-muted-brown font-semibold mb-2">Comment</label>
+                      <textarea 
+                        required
+                        rows={4}
+                        value={reviewComment}
+                        onChange={(e) => setReviewComment(e.target.value)}
+                        placeholder="Tell us what you thought about this product..."
+                        className="w-full px-4 py-3 bg-parchment/50 border border-warm-beige rounded-xl text-dark-brown text-sm outline-none focus:border-burnt-orange resize-none"
+                      />
+                    </div>
+                    <button
+                      type="submit"
+                      disabled={submittingReview}
+                      className="inline-flex items-center gap-2 px-8 py-3 bg-dark-brown text-cream rounded-full font-semibold text-sm hover:bg-espresso transition-colors disabled:opacity-50"
+                    >
+                      {submittingReview ? "Submitting..." : "Submit Review"}
+                    </button>
+                  </form>
+                ) : (
+                  <div className="text-center py-6 bg-parchment/30 rounded-xl border border-warm-beige/40">
+                    <p className="text-muted-brown text-sm mb-4">Please log in to write a review.</p>
+                    <Link href="/login" className="inline-block px-6 py-2 border-2 border-dark-brown text-dark-brown rounded-full font-semibold text-xs mb-1 hover:bg-dark-brown hover:text-white transition-colors">
+                      Log In
+                    </Link>
+                  </div>
+                )}
               </div>
             </div>
           </div>

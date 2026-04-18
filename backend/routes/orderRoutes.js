@@ -4,11 +4,15 @@ import {
   getOrders,
   getOrderById,
   updateOrderStatus,
+  getMyOrders,
 } from "../controllers/orderController.js";
 import { validateFields } from "../middlewares/validateFields.js";
 import { protect, admin } from "../middlewares/authMiddleware.js";
 
 const router = Router();
+
+// Private
+router.get("/myorders", protect, getMyOrders);
 
 // Public
 router.post(

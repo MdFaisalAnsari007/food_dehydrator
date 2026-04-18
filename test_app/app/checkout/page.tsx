@@ -47,18 +47,52 @@ export default function CheckoutPage() {
   });
 
   const [deliveryMethod, setDeliveryMethod] = useState<"standard" | "express">("standard");
-  const [paymentMethod, setPaymentMethod] = useState<"cod" | "online">("cod");
-  const [couponCode, setCouponCode] = useState("");
+  const [paymentMethod, setPaymentMethod]   = useState<"cod" | "online">("cod");
+
+  // ── Coupon State ──
+  const [couponCode,     setCouponCode]     = useState("");
+  const [couponApplied,  setCouponApplied]  = useState<{ code: string; discountAmount: number; discountType: string; discountValue: number } | null>(null);
+  const [couponLoading,  setCouponLoading]  = useState(false);
+  const [couponError,    setCouponError]    = useState<string | null>(null);
+  const [couponSuccess,  setCouponSuccess]  = useState<string | null>(null);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
-  const deliveryCost = deliveryMethod === "standard" ? 0 : 4.99; // Adjust to preferred currency mapping
-  const finalTotal = totalPrice + deliveryCost;
+  const deliveryCost  = deliveryMethod === "standard" ? 0 : 4.99;
+  const discount      = couponApplied?.discountAmount ?? 0;
+  const finalTotal    = Math.max(0, totalPrice + deliveryCost - discount);
+  const formValid     = isFormValid(formData);
 
-  const formValid = isFormValid(formData);
+  // ── Coupon handler ──
+  const handleApplyCoupon = async () => {
+    if (!couponCode.trim()) return;
+    setCouponLoading(true);
+    setCouponError(null);
+    setCouponSuccess(null);
+    try {
+      const { data } = await api.post("/coupons/validate", {
+        code: couponCode.trim(),
+        orderAmount: totalPrice + deliveryCost,
+      });
+      setCouponApplied(data.coupon);
+      setCouponSuccess(`🎉 "${data.coupon.code}" applied — you save $${data.coupon.discountAmount.toFixed(2)}!`);
+    } catch (err: any) {
+      setCouponError(err.message || "Invalid coupon code.");
+      setCouponApplied(null);
+    } finally {
+      setCouponLoading(false);
+    }
+  };
+
+  const handleRemoveCoupon = () => {
+    setCouponApplied(null);
+    setCouponCode("");
+    setCouponError(null);
+    setCouponSuccess(null);
+  };
 
   const handlePlaceOrder = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -104,7 +138,10 @@ export default function CheckoutPage() {
       const res = await api.post("/orders", payload);
 
       if (res.data?.success) {
-        // Clear backend and frontend cart
+        // Apply coupon usage if one was used
+        if (couponApplied) {
+          await api.post("/coupons/apply", { code: couponApplied.code }).catch(() => {});
+        }
         await dispatch(clearCartBackend()).unwrap();
         router.push(`/order-success?id=${res.data.data._id}`);
       } else {
@@ -426,23 +463,49 @@ export default function CheckoutPage() {
 
                       {/* Coupon */}
                       <div className="mb-6">
-                        <label className="block text-[0.65rem] font-bold uppercase tracking-widest text-muted-brown mb-2">Gift Card or Discount Code</label>
-                        <div className="flex gap-2">
-                          <input
-                            type="text"
-                            value={couponCode}
-                            onChange={(e) => setCouponCode(e.target.value)}
-                            className="flex-1 bg-parchment/50 border border-warm-beige rounded-xl px-4 py-2.5 text-sm text-dark-brown focus:outline-none focus:border-burnt-orange"
-                            placeholder="HELLO20"
-                          />
-                          <button
-                            type="button"
-                            className="px-5 py-2.5 bg-dark-brown text-cream rounded-xl font-semibold text-sm hover:bg-espresso transition-colors disabled:opacity-50"
-                            disabled={!couponCode.trim()}
-                          >
-                            Apply
-                          </button>
-                        </div>
+                        <label className="block text-[0.65rem] font-bold uppercase tracking-widest text-muted-brown mb-2">
+                          Gift Card or Discount Code
+                        </label>
+
+                        {couponApplied ? (
+                          <div className="flex items-center gap-3 p-3 bg-olive/10 border border-olive/30 rounded-xl">
+                            <span className="text-olive-dark text-lg">🎟️</span>
+                            <div className="flex-1">
+                              <p className="text-sm font-bold text-olive-dark">{couponApplied.code}</p>
+                              <p className="text-xs text-muted-brown">-${couponApplied.discountAmount.toFixed(2)} discount applied</p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={handleRemoveCoupon}
+                              className="text-xs text-terracotta font-semibold hover:underline"
+                            >
+                              Remove
+                            </button>
+                          </div>
+                        ) : (
+                          <>
+                            <div className="flex gap-2">
+                              <input
+                                type="text"
+                                value={couponCode}
+                                onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
+                                onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), handleApplyCoupon())}
+                                className="flex-1 bg-parchment/50 border border-warm-beige rounded-xl px-4 py-2.5 text-sm text-dark-brown focus:outline-none focus:border-burnt-orange uppercase tracking-widest"
+                                placeholder="TERRA10"
+                              />
+                              <button
+                                type="button"
+                                onClick={handleApplyCoupon}
+                                disabled={!couponCode.trim() || couponLoading}
+                                className="px-5 py-2.5 bg-dark-brown text-cream rounded-xl font-semibold text-sm hover:bg-espresso transition-colors disabled:opacity-50"
+                              >
+                                {couponLoading ? "…" : "Apply"}
+                              </button>
+                            </div>
+                            {couponError   && <p className="text-xs text-terracotta mt-1.5">{couponError}</p>}
+                            {couponSuccess && <p className="text-xs text-olive-dark mt-1.5">{couponSuccess}</p>}
+                          </>
+                        )}
                       </div>
 
                       <div className="h-px bg-gradient-to-r from-transparent via-warm-beige to-transparent mb-6" />
@@ -459,6 +522,12 @@ export default function CheckoutPage() {
                             {deliveryCost === 0 ? "Free" : `$${deliveryCost.toFixed(2)}`}
                           </span>
                         </div>
+                        {couponApplied && (
+                          <div className="flex justify-between text-olive-dark">
+                            <span className="flex items-center gap-1">🎟️ Coupon ({couponApplied.code})</span>
+                            <span className="font-bold">-${couponApplied.discountAmount.toFixed(2)}</span>
+                          </div>
+                        )}
                       </div>
 
                       <div className="h-px bg-warm-beige mb-6" />

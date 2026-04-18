@@ -19,7 +19,10 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "Terra Harvest — Premium Dehydrated Fruits",
+  title: {
+    default: "Terra Harvest — Premium Dehydrated Fruits",
+    template: "%s | Terra Harvest",
+  },
   description:
     "Naturally preserved, purely delicious. Discover our handcrafted collection of premium dehydrated fruits, sourced from organic farms and prepared with artisanal care.",
   keywords: [
@@ -29,7 +32,44 @@ export const metadata: Metadata = {
     "natural fruits",
     "premium dried fruits",
     "healthy snacks",
+    "fruit powder",
+    "artisanal food",
   ],
+  authors: [{ name: "Terra Harvest" }],
+  creator: "Terra Harvest",
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"),
+  openGraph: {
+    type: "website",
+    locale: "en_US",
+    url: "/",
+    siteName: "Terra Harvest",
+    title: "Terra Harvest — Premium Dehydrated Fruits",
+    description:
+      "Naturally preserved, purely delicious. Handcrafted dehydrated fruits from organic farms.",
+    images: [
+      {
+        url: "/og-image.jpg",
+        width: 1200,
+        height: 630,
+        alt: "Terra Harvest — Premium Dehydrated Fruits",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Terra Harvest — Premium Dehydrated Fruits",
+    description: "Naturally preserved, purely delicious. Shop our handcrafted dehydrated fruit collection.",
+    images: ["/og-image.jpg"],
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+    },
+  },
+  category: "food & drink",
 };
 
 export default function RootLayout({

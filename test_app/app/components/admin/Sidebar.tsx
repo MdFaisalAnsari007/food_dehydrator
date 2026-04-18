@@ -30,7 +30,6 @@ const navItems = [
         <path strokeLinecap="round" strokeLinejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
       </svg>
     ),
-    soon: true,
   },
 ];
 
@@ -63,20 +62,15 @@ export default function Sidebar() {
         {navItems.map((item) => (
           <Link
             key={item.href}
-            href={item.soon ? "#" : item.href}
+            href={item.href}
             className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 ${
               isActive(item.href)
                 ? "bg-burnt-orange/20 text-burnt-orange border border-burnt-orange/20"
                 : "text-cream/60 hover:text-cream hover:bg-cream/5"
-            } ${item.soon ? "cursor-not-allowed opacity-50" : ""}`}
+            }`}
           >
             {item.icon}
             <span>{item.label}</span>
-            {item.soon && (
-              <span className="ml-auto text-[0.55rem] px-1.5 py-0.5 bg-cream/10 rounded-full uppercase tracking-widest text-cream/40">
-                Soon
-              </span>
-            )}
           </Link>
         ))}
       </nav>

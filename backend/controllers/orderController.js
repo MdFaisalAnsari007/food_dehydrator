@@ -1,5 +1,7 @@
 import Order from "../models/orderModel.js";
+import User from "../models/userModel.js";
 import asyncHandler from "../middlewares/asyncHandler.js";
+import jwt from "jsonwebtoken";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // @desc    Create new order from checkout
@@ -27,7 +29,20 @@ export const createOrder = asyncHandler(async (req, res) => {
     throw new Error("Order must contain at least one item");
   }
 
+  // Attempt to associate with logged-in user if token exists
+  let userId = undefined;
+  const token = req.cookies?.jwt;
+  if (token) {
+    try {
+      const decoded = jwt.verify(token, process.env.JWT_SECRET);
+      userId = decoded.userId;
+    } catch (e) {
+      // ignore invalid tokens, let it be a guest order
+    }
+  }
+
   const order = await Order.create({
+    user: userId,
     customerName,
     phone,
     email: email || "",
@@ -129,5 +144,18 @@ export const updateOrderStatus = asyncHandler(async (req, res) => {
     success: true,
     message: `Order status updated to "${orderStatus}"`,
     data: order,
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// @desc    Get logged in user orders
+// @route   GET /api/orders/myorders
+// @access  Private
+// ─────────────────────────────────────────────────────────────────────────────
+export const getMyOrders = asyncHandler(async (req, res) => {
+  const orders = await Order.find({ user: req.user._id }).sort({ createdAt: -1 });
+  res.status(200).json({
+    success: true,
+    data: orders,
   });
 });

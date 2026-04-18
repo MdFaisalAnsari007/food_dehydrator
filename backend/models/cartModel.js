@@ -12,6 +12,7 @@ const cartItemSchema = new mongoose.Schema(
     quantity: { type: Number, required: true, default: 1 },
     image: { type: String, required: true },
     type: { type: String, enum: ["dried", "powder"], required: true },
+    slug: { type: String, required: true },
   },
   { _id: false }
 );

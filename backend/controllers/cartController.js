@@ -29,14 +29,14 @@ export const addToCart = asyncHandler(async (req, res) => {
     throw new Error("Admins cannot use the cart system.");
   }
 
-  const { productId, name, price, quantity = 1, image, type } = req.body;
+  const { productId, name, price, quantity = 1, image, type, slug } = req.body;
 
   let cart = await Cart.findOne({ userId: req.user._id });
 
   if (!cart) {
     cart = await Cart.create({
       userId: req.user._id,
-      items: [{ productId, name, price, quantity, image, type }],
+      items: [{ productId, name, price, quantity, image, type, slug }],
     });
   } else {
     // Check if item already exists in cart
@@ -49,7 +49,7 @@ export const addToCart = asyncHandler(async (req, res) => {
       cart.items[existingItemIndex].quantity += quantity;
     } else {
       // New item, push to array
-      cart.items.push({ productId, name, price, quantity, image, type });
+      cart.items.push({ productId, name, price, quantity, image, type, slug });
     }
 
     await cart.save();
