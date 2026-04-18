@@ -81,6 +81,7 @@ export default function RootLayout({
     <html
       lang="en"
       className={`${playfair.variable} ${inter.variable} antialiased`}
+      suppressHydrationWarning
     >
       <body className="min-h-screen flex flex-col">
         <StoreProvider>

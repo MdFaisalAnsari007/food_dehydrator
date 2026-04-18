@@ -11,6 +11,7 @@ import { useRouter } from "next/navigation";
 import api from "../lib/api";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
+import Script from "next/script";
 
 // Form Validation Helper
 function isFormValid(formData: Record<string, string>) {
@@ -61,7 +62,7 @@ export default function CheckoutPage() {
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
-  const deliveryCost  = deliveryMethod === "standard" ? 0 : 4.99;
+  const deliveryCost  = deliveryMethod === "standard" ? 0 : 99;
   const discount      = couponApplied?.discountAmount ?? 0;
   const finalTotal    = Math.max(0, totalPrice + deliveryCost - discount);
   const formValid     = isFormValid(formData);
@@ -78,7 +79,7 @@ export default function CheckoutPage() {
         orderAmount: totalPrice + deliveryCost,
       });
       setCouponApplied(data.coupon);
-      setCouponSuccess(`🎉 "${data.coupon.code}" applied — you save $${data.coupon.discountAmount.toFixed(2)}!`);
+      setCouponSuccess(`🎉 "${data.coupon.code}" applied — you save ₹${data.coupon.discountAmount.toFixed(2)}!`);
     } catch (err: any) {
       setCouponError(err.message || "Invalid coupon code.");
       setCouponApplied(null);
@@ -120,6 +121,85 @@ export default function CheckoutPage() {
         };
       });
 
+      if (paymentMethod === "online") {
+        // Step 1: Create Razorpay Order
+        const rzpResponse = await api.post("/payments/create-order", { amount: finalTotal });
+        const { id: order_id, currency, amount } = rzpResponse.data;
+
+        // Step 2: Initialize Razorpay Flow
+        const options = {
+          key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || "rzp_test_replace_me", // Ensure to set this in frontend .env
+          amount: amount,
+          currency: currency,
+          name: "Terra Harvest",
+          description: "Premium Dehydrated Fruits",
+          order_id: order_id,
+          handler: async function (response: any) {
+            try {
+              // Step 3: Verify Payment Signature
+              const verifyRes = await api.post("/payments/verify", {
+                razorpay_order_id: response.razorpay_order_id,
+                razorpay_payment_id: response.razorpay_payment_id,
+                razorpay_signature: response.razorpay_signature,
+              });
+
+              if (verifyRes.data.success) {
+                // Step 4: Create DB Order
+                const payload = {
+                  customerName: formData.fullName,
+                  phone: formData.phone,
+                  email: formData.email,
+                  addressLine1: formData.addressLine1,
+                  addressLine2: formData.addressLine2,
+                  city: formData.city,
+                  state: formData.state,
+                  pincode: formData.pincode,
+                  items: formattedItems,
+                  totalAmount: finalTotal,
+                  deliveryType: deliveryMethod,
+                  paymentMethod: "online",
+                  paymentStatus: "paid",
+                  razorpayOrderId: response.razorpay_order_id,
+                  razorpayPaymentId: response.razorpay_payment_id,
+                };
+                
+                const res = await api.post("/orders", payload);
+                if (res.data?.success) {
+                  if (couponApplied) await api.post("/coupons/apply", { code: couponApplied.code }).catch(() => {});
+                  await dispatch(clearCartBackend()).unwrap();
+                  router.push(`/order-success?id=${res.data.data._id}`);
+                }
+              }
+            } catch (err: any) {
+              setErrorMSG(err.response?.data?.message || err.message || "Payment verification failed.");
+              setLoading(false);
+            }
+          },
+          prefill: {
+            name: formData.fullName,
+            email: formData.email,
+            contact: formData.phone,
+          },
+          theme: {
+            color: "#4A3219", // espresso brown
+          },
+          modal: {
+            ondismiss: function () {
+              setLoading(false);
+            },
+          },
+        };
+
+        const rzp1 = new (window as any).Razorpay(options);
+        rzp1.on("payment.failed", function (response: any) {
+          setErrorMSG(response.error.description || "Payment Failed");
+          setLoading(false);
+        });
+        rzp1.open();
+        return; // Stop execution here, wait for Razorpay callbacks
+      }
+
+      // -- Normal COD Flow --
       const payload = {
         customerName: formData.fullName,
         phone: formData.phone,
@@ -149,13 +229,13 @@ export default function CheckoutPage() {
       }
     } catch (err: any) {
       setErrorMSG(err.response?.data?.message || err.message || "Failed to place order.");
-    } finally {
       setLoading(false);
     }
   };
 
   return (
     <>
+      <Script src="https://checkout.razorpay.com/v1/checkout.js" strategy="lazyOnload" />
       <Navbar />
 
       <main className="flex-1 min-h-screen bg-parchment/40">
@@ -382,7 +462,7 @@ export default function CheckoutPage() {
                         <div>
                           <p className="font-bold text-dark-brown mb-0.5">Express Delivery</p>
                           <p className="text-xs text-muted-brown mb-1">Delivered in 1-2 business days</p>
-                          <p className="text-sm font-semibold text-burnt-orange">$4.99</p>
+                          <p className="text-sm font-semibold text-burnt-orange">₹99</p>
                         </div>
                       </label>
                     </div>
@@ -455,7 +535,7 @@ export default function CheckoutPage() {
                               </p>
                             </div>
                             <div className="font-serif font-bold text-dark-brown">
-                              ${(item.price * item.quantity).toFixed(2)}
+                              ₹{(item.price * item.quantity).toFixed(2)}
                             </div>
                           </div>
                         ))}
@@ -472,7 +552,7 @@ export default function CheckoutPage() {
                             <span className="text-olive-dark text-lg">🎟️</span>
                             <div className="flex-1">
                               <p className="text-sm font-bold text-olive-dark">{couponApplied.code}</p>
-                              <p className="text-xs text-muted-brown">-${couponApplied.discountAmount.toFixed(2)} discount applied</p>
+                              <p className="text-xs text-muted-brown">-₹{couponApplied.discountAmount.toFixed(2)} discount applied</p>
                             </div>
                             <button
                               type="button"
@@ -514,18 +594,18 @@ export default function CheckoutPage() {
                       <div className="space-y-3 mb-6 text-sm">
                         <div className="flex justify-between text-muted-brown">
                           <span>Subtotal ({cartItems.reduce((a, c) => a + c.quantity, 0)} items)</span>
-                          <span className="font-bold text-dark-brown">${totalPrice.toFixed(2)}</span>
+                          <span className="font-bold text-dark-brown">₹{totalPrice.toFixed(2)}</span>
                         </div>
                         <div className="flex justify-between text-muted-brown">
                           <span>Delivery</span>
                           <span className="font-bold text-dark-brown">
-                            {deliveryCost === 0 ? "Free" : `$${deliveryCost.toFixed(2)}`}
+                            {deliveryCost === 0 ? "Free" : `₹${deliveryCost.toFixed(2)}`}
                           </span>
                         </div>
                         {couponApplied && (
                           <div className="flex justify-between text-olive-dark">
                             <span className="flex items-center gap-1">🎟️ Coupon ({couponApplied.code})</span>
-                            <span className="font-bold">-${couponApplied.discountAmount.toFixed(2)}</span>
+                            <span className="font-bold">-₹{couponApplied.discountAmount.toFixed(2)}</span>
                           </div>
                         )}
                       </div>
@@ -536,9 +616,9 @@ export default function CheckoutPage() {
                       <div className="flex justify-between items-end mb-8">
                         <span className="text-base font-bold text-dark-brown uppercase tracking-wide">Total</span>
                         <div className="text-right">
-                          <span className="text-xs text-muted-brown mr-2">USD</span>
+                          <span className="text-xs text-muted-brown mr-2">INR</span>
                           <span className="font-serif text-3xl font-bold text-burnt-orange">
-                            ${finalTotal.toFixed(2)}
+                            ₹{finalTotal.toFixed(2)}
                           </span>
                         </div>
                       </div>

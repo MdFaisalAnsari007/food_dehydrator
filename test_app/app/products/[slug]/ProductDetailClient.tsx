@@ -310,7 +310,7 @@ export default function ProductDetailClient({
                 {/* Price */}
                 <div className="flex items-baseline gap-3">
                   <span className="font-serif text-4xl font-bold text-burnt-orange">
-                    ${product.price}
+                    ₹{product.price}
                   </span>
                 </div>
 
@@ -363,7 +363,7 @@ export default function ProductDetailClient({
                 <div className="grid grid-cols-3 gap-3 pt-2">
                   {[
                     { icon: "🌿", label: "100% Natural", sub: "No preservatives" },
-                    { icon: "🚚", label: "Free Shipping", sub: "Orders $40+" },
+                    { icon: "🚚", label: "Free Shipping", sub: "Orders ₹999+" },
                     { icon: "♻️", label: "Eco Packed", sub: "Biodegradable" },
                   ].map((item) => (
                     <div

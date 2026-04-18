@@ -6,13 +6,9 @@ export function middleware(request: NextRequest) {
   const token = request.cookies.get('jwt')?.value;
   const { pathname } = request.nextUrl;
 
-  // 1. Redirect authenticated users away from auth pages
-  const authRoutes = ['/login', '/signup', '/admin/login'];
-  if (authRoutes.includes(pathname) && token) {
-    if (pathname === '/admin/login') {
-      return NextResponse.redirect(new URL('/admin', request.url));
-    }
-    return NextResponse.redirect(new URL('/', request.url));
+  // 1. Redirect authenticated users away from /admin/login only
+  if (pathname === '/admin/login' && token) {
+    return NextResponse.redirect(new URL('/admin', request.url));
   }
 
   // 2. Protect /admin routes except /admin/login

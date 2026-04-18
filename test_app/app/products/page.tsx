@@ -58,9 +58,8 @@ function SectionHeader() {
   return (
     <div
       ref={ref}
-      className={`text-center max-w-2xl mx-auto transition-all duration-700 ${
-        visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-8"
-      }`}
+      className={`text-center max-w-2xl mx-auto transition-all duration-700 ${visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-8"
+        }`}
     >
       {/* Ornamental label */}
       <span className="inline-block px-4 py-1.5 border border-gold/40 rounded-full text-[0.7rem] tracking-[0.2em] uppercase text-muted-brown font-medium mb-5">
@@ -110,36 +109,36 @@ function FilterBar({
   return (
     <div className="space-y-4">
       {/* Top row: category tabs + filter toggle */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        {/* Category Tabs */}
-        <div className="flex items-center gap-2 flex-wrap">
-          {categories.map((cat) => (
-            <button
-              key={cat.id}
-              onClick={() => setActiveCategory(cat.id)}
-              className={`px-5 py-2.5 rounded-full text-sm font-semibold tracking-wide border transition-all duration-300 ${
-                activeCategory === cat.id
-                  ? "bg-dark-brown text-cream border-dark-brown shadow-md shadow-dark-brown/15"
-                  : "bg-cream text-muted-brown border-warm-beige hover:border-muted-brown hover:text-dark-brown"
-              }`}
-            >
-              {cat.label}
-            </button>
-          ))}
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        {/* Category Tabs (Scrollable on mobile) */}
+        <div className="w-full sm:w-auto overflow-x-auto pb-2 sm:pb-0 -mx-6 px-6 sm:mx-0 sm:px-0" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
+          <div className="flex items-center gap-2 w-max pr-6 sm:pr-0">
+            {categories.map((cat) => (
+              <button
+                key={cat.id}
+                onClick={() => setActiveCategory(cat.id)}
+                className={`px-5 py-2.5 rounded-full text-sm font-semibold tracking-wide border transition-all duration-300 shrink-0 ${activeCategory === cat.id
+                    ? "bg-dark-brown text-cream border-dark-brown shadow-md shadow-dark-brown/15"
+                    : "bg-cream text-muted-brown border-warm-beige hover:border-muted-brown hover:text-dark-brown"
+                  }`}
+              >
+                {cat.label}
+              </button>
+            ))}
+          </div>
         </div>
 
         {/* Right side: count + filter button */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center justify-between w-full sm:w-auto self-end sm:self-auto gap-3">
           <span className="text-xs text-muted-brown tracking-wide">
             {totalCount} product{totalCount !== 1 ? "s" : ""}
           </span>
           <button
             onClick={() => setShowFilters(!showFilters)}
-            className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium border transition-all duration-300 ${
-              showFilters
+            className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium border transition-all duration-300 ${showFilters
                 ? "bg-warm-beige border-muted-brown text-dark-brown"
                 : "bg-cream border-warm-beige text-muted-brown hover:border-muted-brown hover:text-dark-brown"
-            }`}
+              }`}
           >
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
@@ -151,9 +150,8 @@ function FilterBar({
 
       {/* Expandable filter panel */}
       <div
-        className={`overflow-hidden transition-all duration-500 ${
-          showFilters ? "max-h-48 opacity-100" : "max-h-0 opacity-0"
-        }`}
+        className={`overflow-hidden transition-all duration-500 ${showFilters ? "max-h-48 opacity-100" : "max-h-0 opacity-0"
+          }`}
       >
         <div className="bg-cream/60 border border-warm-beige/60 rounded-2xl p-5 flex flex-wrap gap-6 items-end">
           {/* Sort */}
@@ -166,11 +164,10 @@ function FilterBar({
                 <button
                   key={opt.id}
                   onClick={() => setActiveSort(opt.id)}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-medium border transition-all duration-200 ${
-                    activeSort === opt.id
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-medium border transition-all duration-200 ${activeSort === opt.id
                       ? "bg-burnt-orange text-cream border-burnt-orange"
                       : "bg-cream text-muted-brown border-warm-beige hover:border-burnt-orange/50 hover:text-burnt-orange"
-                  }`}
+                    }`}
                 >
                   {opt.label}
                 </button>
@@ -181,7 +178,7 @@ function FilterBar({
           {/* Price range */}
           <div className="flex-1 min-w-[180px]">
             <label className="block text-[0.65rem] uppercase tracking-widest text-muted-brown font-semibold mb-2">
-              Max Price: <span className="text-burnt-orange font-bold">${priceMax}</span>
+              Max Price: <span className="text-burnt-orange font-bold">₹{priceMax}</span>
             </label>
             <input
               type="range"
@@ -193,8 +190,8 @@ function FilterBar({
               className="w-full accent-burnt-orange cursor-pointer"
             />
             <div className="flex justify-between text-[0.6rem] text-muted-brown mt-1">
-              <span>$5</span>
-              <span>$100</span>
+              <span>₹5</span>
+              <span>₹100</span>
             </div>
           </div>
 
@@ -237,7 +234,7 @@ function ShopPageContent() {
 
     if (activeCategory === "slices") query.type = "dried";
     if (activeCategory === "powders") query.type = "powder";
-    
+
     if (activeSort === "price-asc") query.sort = "price_asc";
     if (activeSort === "price-desc") query.sort = "price_desc";
     if (activeSort === "new") query.sort = "newest";

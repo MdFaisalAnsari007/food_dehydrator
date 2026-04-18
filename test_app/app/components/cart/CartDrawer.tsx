@@ -120,15 +120,15 @@ export default function CartDrawer() {
                       </span>
                     </div>
                     <span className="font-serif font-bold text-burnt-orange">
-                      ${(item.price * item.quantity).toFixed(2)}
+                      ₹{(item.price * item.quantity).toFixed(2)}
                     </span>
                   </div>
 
                   <div className="mt-auto flex items-center justify-between">
-                    <div className={`flex items-center border border-warm-beige rounded-lg overflow-hidden h-8 ${loading ? 'opacity-50 pointer-events-none' : ''}`}>
+                    <div className={`flex items-center border border-warm-beige rounded-xl overflow-hidden h-9 ${loading ? 'opacity-50 pointer-events-none' : ''}`}>
                       <button
                         onClick={() => dispatch(updateCartItemQty({ id: item.id || item.productId || "", quantity: item.quantity - 1 }) as any)}
-                        className="w-8 h-full flex items-center justify-center text-dark-brown hover:bg-warm-beige/60 transition-colors"
+                        className="w-10 h-full flex items-center justify-center text-dark-brown hover:bg-warm-beige/60 transition-colors text-lg"
                       >
                         −
                       </button>
@@ -137,7 +137,7 @@ export default function CartDrawer() {
                       </span>
                       <button
                         onClick={() => dispatch(updateCartItemQty({ id: item.id || item.productId || "", quantity: item.quantity + 1 }) as any)}
-                        className="w-8 h-full flex items-center justify-center text-dark-brown hover:bg-warm-beige/60 transition-colors"
+                        className="w-10 h-full flex items-center justify-center text-dark-brown hover:bg-warm-beige/60 transition-colors text-lg"
                       >
                         +
                       </button>
@@ -163,7 +163,7 @@ export default function CartDrawer() {
                 Subtotal
               </span>
               <span className="font-serif text-2xl font-bold text-dark-brown">
-                ${totalPrice.toFixed(2)}
+                ₹{totalPrice.toFixed(2)}
               </span>
             </div>
             <p className="text-[0.7rem] text-muted-brown text-center">

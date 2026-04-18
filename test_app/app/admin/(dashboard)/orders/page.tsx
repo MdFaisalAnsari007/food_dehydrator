@@ -174,7 +174,7 @@ export default function AdminOrdersPage() {
 
                     {/* Total */}
                     <td className="px-4 py-3.5 text-right font-serif font-bold text-burnt-orange">
-                      ${order.totalAmount.toFixed(2)}
+                      ₹{order.totalAmount.toFixed(2)}
                     </td>
 
                     {/* Status Display */}
@@ -229,19 +229,19 @@ export default function AdminOrdersPage() {
                                   <div>
                                     <p className="text-sm font-semibold text-dark-brown">{item.name}</p>
                                     <p className="text-[0.7rem] text-muted-brown">
-                                      {item.quantity} × ${item.price.toFixed(2)}
+                                      {item.quantity} × ₹{item.price.toFixed(2)}
                                     </p>
                                   </div>
                                 </div>
                                 <div className="text-right">
-                                  <p className="text-sm font-bold text-dark-brown">${(item.quantity * item.price).toFixed(2)}</p>
+                                  <p className="text-sm font-bold text-dark-brown">₹{(item.quantity * item.price).toFixed(2)}</p>
                                 </div>
                               </div>
                             ))}
                           </div>
                           <div className="mt-4 pt-4 border-t border-warm-beige flex justify-between items-center text-dark-brown">
                             <span className="text-xs font-bold uppercase tracking-wider">Subtotal</span>
-                            <span className="font-serif font-black text-lg">${order.totalAmount.toFixed(2)}</span>
+                            <span className="font-serif font-black text-lg">₹{order.totalAmount.toFixed(2)}</span>
                           </div>
                           
                           <div className="mt-5 grid grid-cols-2 gap-8">

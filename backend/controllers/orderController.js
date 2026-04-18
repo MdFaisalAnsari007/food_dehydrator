@@ -22,6 +22,9 @@ export const createOrder = asyncHandler(async (req, res) => {
     totalAmount,
     deliveryType,
     paymentMethod,
+    razorpayOrderId,
+    razorpayPaymentId,
+    paymentStatus,
   } = req.body;
 
   if (!items || items.length === 0) {
@@ -55,6 +58,9 @@ export const createOrder = asyncHandler(async (req, res) => {
     totalAmount,
     deliveryType: deliveryType || "standard",
     paymentMethod: paymentMethod || "cod",
+    razorpayOrderId,
+    razorpayPaymentId,
+    paymentStatus: paymentStatus || "pending",
     orderStatus: "pending",
   });
 

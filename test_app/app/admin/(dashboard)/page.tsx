@@ -41,7 +41,7 @@ export default function AdminDashboard() {
   const stats: StatsCard[] = [
     {
       label: "Total Revenue",
-      value: loading ? "—" : (data ? `$${data.totalRevenue.toFixed(2)}` : "—"),
+      value: loading ? "—" : (data ? `₹${data.totalRevenue.toFixed(2)}` : "—"),
       icon: "💰",
       sub: "All time",
       color: "border-burnt-orange/20 bg-burnt-orange/5",

@@ -99,11 +99,11 @@ export default function ProductCard({
           className="object-cover transition-transform duration-700 ease-out group-hover:scale-108"
           sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
         />
-        {/* Hover overlay with CTA */}
-        <div className="absolute inset-0 bg-espresso/0 group-hover:bg-espresso/20 transition-colors duration-500 flex items-end justify-center pb-6">
+        {/* CTA Overlay (Always visible on mobile, hover on desktop) */}
+        <div className="absolute inset-0 bg-espresso/10 lg:bg-espresso/0 lg:group-hover:bg-espresso/20 transition-colors duration-500 flex items-end justify-center pb-4 lg:pb-6 pointer-events-none">
           <Link
             href={`/products/${product.slug}`}
-            className="opacity-0 group-hover:opacity-100 translate-y-3 group-hover:translate-y-0 transition-all duration-300 px-6 py-2.5 bg-cream text-dark-brown rounded-full font-semibold text-sm hover:bg-white shadow-xl flex items-center gap-1.5"
+            className="pointer-events-auto opacity-100 lg:opacity-0 lg:group-hover:opacity-100 translate-y-0 lg:translate-y-3 lg:group-hover:translate-y-0 transition-all duration-300 px-5 lg:px-6 py-2 lg:py-2.5 bg-cream/95 text-dark-brown rounded-full font-semibold text-xs lg:text-sm hover:bg-white shadow-xl flex items-center gap-1.5"
           >
             View Details
             <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
@@ -140,7 +140,7 @@ export default function ProductCard({
         <div className="flex items-center justify-between gap-2 mt-auto pt-1">
           <div className="flex flex-col">
             <span className="text-xl font-bold text-burnt-orange font-serif">
-              ${product.price}
+              ₹{product.price}
             </span>
             <span className="text-[0.65rem] text-muted-brown tracking-wide uppercase">
               {product.type === "dried" ? "Dried Fruit" : "Fruit Powder"}

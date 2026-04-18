@@ -89,7 +89,7 @@ function ProductCard({
           </div>
           <div className="text-right">
             <span className="text-xl font-bold text-burnt-orange font-serif">
-              ${product.price}
+              ₹{product.price}
             </span>
           </div>
         </div>

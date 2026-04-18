@@ -128,7 +128,7 @@ export default function MyOrdersPage() {
                         Total Amount
                       </p>
                       <p className="font-serif text-2xl font-bold text-burnt-orange">
-                        ${order.totalAmount.toFixed(2)}
+                        ₹{order.totalAmount.toFixed(2)}
                       </p>
                     </div>
                   </div>
@@ -146,7 +146,7 @@ export default function MyOrdersPage() {
                             <p className="text-xs text-muted-brown mt-0.5">Qty: {item.quantity}</p>
                           </div>
                           <span className="font-serif font-bold text-sm text-dark-brown">
-                            ${(item.price * item.quantity).toFixed(2)}
+                            ₹{(item.price * item.quantity).toFixed(2)}
                           </span>
                         </div>
                       ))}
